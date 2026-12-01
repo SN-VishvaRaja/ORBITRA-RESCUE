@@ -1,0 +1,70 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Python virtual environments & caches
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Frontend build & caches
+frontend/dist/
+frontend/.vite/
+*.local
+
+# Environment & secrets (never commit credentials)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+backend/data/*.db
+
+# AI model weights (keep outside GitHub)
+*.pt
+*.pth
+*.onnx
+*.weights
+*.safetensors
+*.h5
+*.tflite
+backend/weights/
+models/weights/
+
+# Large datasets, drone videos, imagery & generated outputs
+datasets/
+data/raw/
+data/processed/
+uploads/
+outputs/
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.tif
+*.tiff
+*.geotiff
+
+# Logs & OS/IDE artifacts
+logs/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

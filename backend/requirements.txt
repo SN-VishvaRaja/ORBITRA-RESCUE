@@ -1,0 +1,16 @@
+# Core API & Configuration
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+pydantic>=2.9.0,<3.0.0
+pydantic-settings>=2.6.0,<3.0.0
+python-dotenv>=1.0.1,<2.0.0
+
+# Testing
+pytest>=8.3.0,<9.0.0
+httpx>=0.27.0,<1.0.0
+
+# Phase 2+ AI, Vision & Geospatial dependencies (install when implementing pipelines)
+# opencv-python-headless>=4.10.0
+# ultralytics>=8.3.0
+# geopandas>=1.0.0
+# shapely>=2.0.0

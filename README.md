@@ -1,54 +1,46 @@
 # ORBITRA RESCUE
 
-**Agentic AI-Powered Disaster Assessment and Emergency Response System**
+**Agentic AI-Powered Disaster Assessment & Emergency Response Decision-Support System**
 
 Built for **PromptWars × TechSpark**.
 
-ORBITRA RESCUE is a modular web application designed to combine satellite imagery, UAV imagery/videos, and geographical information to understand disaster situations, detect objects, assess damage, estimate real-world ground coordinates, and recommend prioritized emergency response actions using specialized AI agents.
+ORBITRA RESCUE is a modular application intended to help responders review disaster imagery, inspect geospatial context, and prioritize follow-up assessment. The initial demonstration scenario is flooding in Chennai.
 
-- **Initial Demonstration Scenario:** Floods
-- **Extensible Architecture:** Designed to support additional disaster types (earthquakes, landslides, wildfires) in future phases.
+> **Important:** This is a prototype and decision-support tool, not an emergency dispatch system. Model outputs and sample map data must be independently verified by trained responders. Never use demo metrics as live incident information.
 
----
+## Current capabilities
 
-## Project Structure
+- React + Vite dashboard with interactive Chennai map layers.
+- Clearly labelled demonstration markers, sample detections, and sample response recommendations.
+- FastAPI health endpoint and validated image-upload endpoint.
+- Optional local YOLO inference when a compatible model file and the Ultralytics runtime are configured.
+- Live inference results are displayed separately from demo records.
+- Image-pixel bounding boxes are reported honestly; GPS coordinates are not inferred from ordinary image pixels.
+- CSV and GeoJSON exports remain explicitly labelled as demo data until connected to a verified live analysis result.
+
+## Project structure
 
 ```text
 ORBITRA-RESCUE/
-├── .env.example                 # Environment variable template (no secrets)
-├── .gitignore                   # Excludes node_modules, venvs, weights, datasets, outputs
-├── EVALUATION_CHECKLIST.md      # Tracks all 6 AI evaluation parameters & 7 requirements
-├── README.md                    # Project documentation
-├── frontend/                    # React + Vite + Tailwind CSS + Leaflet UI
-│   ├── index.html
-│   ├── package.json
-│   ├── vite.config.js
+├── frontend/                 # React + Vite + Tailwind + Leaflet
 │   └── src/
-│       ├── App.jsx
-│       ├── main.jsx
-│       ├── index.css
-│       └── services/
-│           └── api.js
-└── backend/                     # Python + FastAPI modular backend
-    ├── requirements.txt
+│       ├── components/       # Dashboard, map, upload and result panels
+│       └── services/api.js   # Backend API client
+└── backend/
     ├── app/
-    │   ├── main.py              # FastAPI application entry point
-    │   ├── core/                # Configuration & settings
-    │   ├── api/routes/          # REST API endpoints (health, future modules)
-    │   ├── agents/              # Specialized AI agent interfaces
-    │   ├── ai_models/           # Model registry & inference wrappers (weights external)
-    │   ├── image_processing/    # OpenCV frame & image preprocessing
-    │   ├── geospatial/          # Georeferencing & GeoPandas spatial analysis
-    │   ├── database/            # SQLite connection & persistence layer
-    │   └── services/            # Application orchestration services
-    └── tests/                   # Pytest unit & API integration tests
+    │   ├── api/routes/       # Health and image-analysis endpoints
+    │   ├── agents/           # Agent interfaces (orchestration is future work)
+    │   ├── ai_models/        # External model-weight registry
+    │   ├── image_processing/
+    │   ├── geospatial/
+    │   ├── services/         # Optional YOLO inference service
+    │   └── main.py
+    └── tests/
 ```
 
----
+## Run locally
 
-## Running Independently
-
-### 1. Frontend (React + Vite)
+### Frontend
 
 ```bash
 cd frontend
@@ -56,38 +48,50 @@ npm install
 npm run dev
 ```
 
-The frontend runs on `http://localhost:5173` by default.
+### Backend
 
-### 2. Backend (FastAPI)
+Python 3.11+ is recommended.
 
 ```bash
 cd backend
 python -m venv .venv
 # Windows PowerShell:
 .venv\Scripts\Activate.ps1
-# Linux/macOS:
+# macOS/Linux:
 # source .venv/bin/activate
-
 pip install -r requirements.txt
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Health check endpoint: `GET http://127.0.0.1:8000/api/v1/health`
+Health check: `GET http://127.0.0.1:8000/api/v1/health`
 
-Run backend tests:
+API documentation: `http://127.0.0.1:8000/docs`
+
+## Enable local image inference
+
+The repository intentionally does not contain model weights.
+
+1. Install the optional inference runtime inside the backend environment: `pip install ultralytics`.
+2. Place a compatible trained YOLO model at `backend/weights/best.pt` (or configure another path).
+3. Set `MODEL_WEIGHTS_DIR=./weights` and `MODEL_FILENAME=best.pt` in the backend environment.
+4. Restart the backend and upload a JPEG, PNG, or WebP image from the Image Analysis panel.
+
+The endpoint is `POST /api/v1/analysis/image` using multipart field `file`. It returns class labels, confidence scores, and bounding boxes in image-pixel coordinates. If the runtime or weights are missing, the API returns a clear HTTP 503 response rather than inventing detections.
+
+A general-purpose model may not recognize flood-specific conditions reliably. For a credible disaster-assessment demo, train or validate a suitable model against a documented dataset before presenting its output as flood intelligence.
+
+## Tests
 
 ```bash
 cd backend
 pytest
 ```
 
----
+The tests cover health status, upload validation, successful inference-response handling with a mocked model, and missing-model behavior.
 
-## Model Weights & Datasets (External Storage)
+## Data and model safety
 
-To keep the Git repository under **10 MB** and maintain a single `main` branch:
-- **Do not commit** YOLO/vision weights (`*.pt`, `*.onnx`), UAV videos, or satellite datasets.
-- Place downloaded model weights in `backend/weights/` (gitignored) and configure `MODEL_WEIGHTS_DIR` in `.env`.
-- Place local test datasets in `datasets/` (gitignored) and configure `DATASETS_DIR` in `.env`.
-
-Instructions for downloading specific pre-trained weights and sample flood datasets will be added when the AI pipeline phase begins.
+- Keep model weights, videos, and datasets outside Git.
+- Never commit API keys, credentials, private datasets, or personal information.
+- Demo map values are illustrative only and are not verified live conditions.
+- AI detections require human review; bounding boxes alone do not establish a person's condition, building safety, or route accessibility.

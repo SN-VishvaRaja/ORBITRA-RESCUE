@@ -6,6 +6,7 @@ from typing import Any
 
 from PIL import Image
 
+from app.ai_models.registry import ModelRegistry
 from app.core.config import get_settings
 
 
@@ -19,7 +20,7 @@ def _load_model(model_path: str) -> Any:
     if not path.is_file():
         raise ModelUnavailableError(
             f"Model weights were not found at {path}. Configure MODEL_WEIGHTS_DIR "
-            "and ORBITRA_MODEL_FILENAME, then add your trained weights locally."
+            "and MODEL_FILENAME, then add your trained weights locally."
         )
     try:
         from ultralytics import YOLO
@@ -34,32 +35,33 @@ def _load_model(model_path: str) -> Any:
 def analyze_image(image_bytes: bytes) -> dict[str, Any]:
     """Run a configured YOLO model and return pixel-space detections."""
     settings = get_settings()
-    model_path = Path(settings.model_weights_dir) / settings.model_filename
-    model = _load_model(str(model_path.resolve()))
+    registry = ModelRegistry(settings.model_weights_dir)
+    model_path = registry.resolve_weight_path(settings.model_filename)
+    if not registry.is_weight_available(settings.model_filename):
+        raise ModelUnavailableError(
+            f"Model weights were not found at {model_path}. Configure "
+            "MODEL_WEIGHTS_DIR and MODEL_FILENAME, then add your trained weights locally."
+        )
+    model = _load_model(str(model_path))
 
     with Image.open(BytesIO(image_bytes)) as source:
         image = source.convert("RGB")
         width, height = image.size
 
     predictions = model.predict(source=image, verbose=False)
-    if not predictions:
-        detections: list[dict[str, Any]] = []
-    else:
+    detections: list[dict[str, Any]] = []
+    if predictions:
         result = predictions[0]
-        names = result.names
-        detections = []
         if result.boxes is not None:
             for box in result.boxes:
                 class_id = int(box.cls.item())
                 coordinates = [round(float(value), 2) for value in box.xyxy[0].tolist()]
-                detections.append(
-                    {
-                        "class_id": class_id,
-                        "class_name": str(names[class_id]),
-                        "confidence": round(float(box.conf.item()), 4),
-                        "bbox_xyxy": coordinates,
-                    }
-                )
+                detections.append({
+                    "class_id": class_id,
+                    "class_name": str(result.names[class_id]),
+                    "confidence": round(float(box.conf.item()), 4),
+                    "bbox_xyxy": coordinates,
+                })
 
     return {
         "status": "completed",
